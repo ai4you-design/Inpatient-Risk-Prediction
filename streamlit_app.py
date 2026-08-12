@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 住院风险预测 - 回顾性预测（启动时语言选择 + 自测指南弹窗）
-修复：确保 VAR_CONFIG 定义，避免 NameError。
+使用 st.session_state 控制自定义弹窗，兼容所有 Streamlit 版本。
 """
 
 import streamlit as st
@@ -269,22 +269,6 @@ def load_artifacts():
     model = joblib.load(model_path)
     return pipeline, model, threshold
 
-# ======================== 自测弹窗函数 ========================
-def show_cesd_dialog(text):
-    """显示 CES-D 10 自评量表弹窗"""
-    with st.dialog(text['cesd_title']):
-        st.markdown(text['cesd_content'])
-        st.caption(text['cesd_scoring'])
-        if st.button(text['close_btn']):
-            st.rerun()
-
-def show_cognition_dialog(text):
-    """显示认知功能自测指南弹窗"""
-    with st.dialog(text['cog_title']):
-        st.markdown(text['cog_content'])
-        if st.button(text['close_btn']):
-            st.rerun()
-
 # ======================== 页面配置与语言选择 ========================
 st.set_page_config(page_title="Inpatient Risk Prediction", layout="wide")
 
@@ -354,7 +338,7 @@ if st.session_state.lang_choice is None:
 lang = st.session_state.lang_choice
 text = LANG[lang]
 
-# ======================== 加载模型（延迟到语言选择之后，避免无用加载） ========================
+# 加载模型
 pipeline, model, threshold = load_artifacts()
 
 # 提取管道组件
@@ -405,6 +389,51 @@ def get_help(var):
 
 LBRF_LABELS = text['lbrf_options']
 
+# ======================== 初始化弹窗状态 ========================
+if 'show_dep_dialog' not in st.session_state:
+    st.session_state.show_dep_dialog = False
+if 'show_cog_dialog' not in st.session_state:
+    st.session_state.show_cog_dialog = False
+
+# ======================== 自定义弹窗渲染函数 ========================
+def render_dialog(title, content, scoring, dialog_key):
+    """渲染自测弹窗（居中卡片样式）"""
+    with st.container():
+        # 使用 columns 居中
+        col1, col2, col3 = st.columns([1, 3, 1])
+        with col2:
+            st.markdown(
+                f"""
+                <style>
+                .dialog-box {{
+                    border: 2px solid #cccccc;
+                    padding: 25px 30px;
+                    border-radius: 20px;
+                    background-color: #ffffff;
+                    box-shadow: 0px 8px 20px rgba(0,0,0,0.15);
+                    margin: 20px 0;
+                }}
+                .dialog-box h2 {{
+                    margin-top: 0;
+                    color: #1f77b4;
+                }}
+                .dialog-close {{
+                    text-align: right;
+                }}
+                </style>
+                <div class="dialog-box">
+                    <h2>{title}</h2>
+                    {content}
+                    {scoring if scoring else ''}
+                """,
+                unsafe_allow_html=True
+            )
+            # 关闭按钮
+            if st.button(text['close_btn'], key=f"close_{dialog_key}"):
+                st.session_state[dialog_key] = False
+                st.rerun()
+            st.markdown("</div>", unsafe_allow_html=True)
+
 # ======================== 主界面 ========================
 st.title(text['title'])
 st.markdown(f"{text['subtitle']}\n\n{text['fill_all']}")
@@ -424,6 +453,23 @@ with st.sidebar:
     st.divider()
     st.caption("Version 1.0.0")
 
+# ======================== 显示自定义弹窗（如果激活） ========================
+if st.session_state.show_dep_dialog:
+    render_dialog(
+        title=text['cesd_title'],
+        content=text['cesd_content'],
+        scoring=text['cesd_scoring'],
+        dialog_key='show_dep_dialog'
+    )
+
+if st.session_state.show_cog_dialog:
+    render_dialog(
+        title=text['cog_title'],
+        content=text['cog_content'],
+        scoring='',  # 认知无额外计分说明，内容已包含
+        dialog_key='show_cog_dialog'
+    )
+
 # ======================== 表单外：抑郁和认知（带自测按钮） ========================
 st.subheader("📋 2018 (r4) Variables - Self-test items")
 
@@ -437,9 +483,10 @@ with col1:
         help=text['help_dep']
     )
 with col2:
-    st.write("")  # 垂直对齐
+    st.write("")
     if st.button(text['self_test_btn'], key="guide_dep"):
-        show_cesd_dialog(text)
+        st.session_state.show_dep_dialog = True
+        st.rerun()
 
 # 认知功能
 col1, col2 = st.columns([4, 1])
@@ -453,7 +500,8 @@ with col1:
 with col2:
     st.write("")
     if st.button(text['self_test_btn'], key="guide_cog"):
-        show_cognition_dialog(text)
+        st.session_state.show_cog_dialog = True
+        st.rerun()
 
 st.markdown("---")  # 分隔线
 
