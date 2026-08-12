@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-住院风险预测 - 回顾性预测（启动时语言选择弹窗）
+住院风险预测 - 回顾性预测（启动时语言选择 + 自测指南弹窗）
+支持 CES-D 10 抑郁量表和 CHARLS 认知功能自测辅助。
 """
 
 import streamlit as st
@@ -9,7 +10,7 @@ import numpy as np
 import joblib
 import pickle
 
-# ======================== 语言字典（与之前完全一致） ========================
+# ======================== 语言字典 ========================
 LANG = {
     'en': {
         'title': '🏥 Inpatient Risk Prediction (Retrospective)',
@@ -41,6 +42,7 @@ LANG = {
             "and must not be used for actual clinical diagnosis or treatment decisions. "
             "All medical decisions should be made by licensed healthcare professionals."
         ),
+        # 变量标签与帮助
         'label_doctorm': 'Outpatient visit (0/1)',
         'help_doctorm': 'Whether you visited a doctor or clinic for outpatient care in the past month (0=No, 1=Yes).',
         'label_med': 'Chronic medication (0/1)',
@@ -50,12 +52,7 @@ LANG = {
         'label_agey': 'Age (years)',
         'help_agey': 'Your age in years.',
         'label_dep': 'Depression score (0-30)',
-        'help_dep': (
-            'Measured by the CES-D-10 scale, which assesses depressive symptoms over the past week. '
-            'It includes 10 items covering mood, appetite, sleep, energy, and interpersonal relations. '
-            'Total score ranges 0-30, with higher scores indicating more severe depressive symptoms. '
-            'A score ≥10 is generally considered clinically significant depression.'
-        ),
+        'help_dep': 'Measured by CES-D-10 scale. Click "Self-test Guide" for details.',
         'label_mobilsev': 'Mobility difficulty (0-7)',
         'help_mobilsev': (
             'Measured by seven indicators: walking 100m, climbing several flights of stairs, '
@@ -64,11 +61,7 @@ LANG = {
             'A higher summed score indicates more mobility difficulties.'
         ),
         'label_cogm': 'Cognitive function (0-21)',
-        'help_cogm': (
-            'Measured by cognitive tests used in CHARLS, including immediate and delayed word recall, '
-            'orientation (date, month, year, season), series 7, and drawing test. '
-            'A higher score indicates better cognitive function.'
-        ),
+        'help_cogm': 'Measured by CHARLS cognitive tests. Click "Self-test Guide" for details.',
         'label_child': 'Number of living children',
         'help_child': 'Total number of living children.',
         'label_fcamt': 'Financial support from children (yuan)',
@@ -97,6 +90,50 @@ LANG = {
         'select_language': 'Select Language',
         'english': 'English',
         'chinese': '中文',
+        # 自测弹窗内容
+        'cesd_title': '📋 CES-D 10 Depression Self-Test',
+        'cesd_content': """
+**Instructions**: Please rate the following 10 items based on how you have felt during the past week.
+Scoring: 0 = Rarely or none of the time (<1 day), 1 = Some or a little of the time (1-2 days), 2 = Occasionally or a moderate amount of time (3-4 days), 3 = Most or all of the time (5-7 days).
+
+| Item | 0 | 1 | 2 | 3 |
+| :--- | :---: | :---: | :---: | :---: |
+| 1. I was bothered by things that usually don't bother me | 0 | 1 | 2 | 3 |
+| 2. I had trouble keeping my mind on what I was doing | 0 | 1 | 2 | 3 |
+| 3. I felt depressed | 0 | 1 | 2 | 3 |
+| 4. I felt that everything I did was an effort | 0 | 1 | 2 | 3 |
+| 5. I felt hopeful about the future | 0 | 1 | 2 | 3 |
+| 6. I felt fearful | 0 | 1 | 2 | 3 |
+| 7. My sleep was restless | 0 | 1 | 2 | 3 |
+| 8. I was happy | 0 | 1 | 2 | 3 |
+| 9. I felt lonely | 0 | 1 | 2 | 3 |
+| 10. I could not get "going" | 0 | 1 | 2 | 3 |
+        """,
+        'cesd_scoring': """
+**Scoring**: Sum the scores of all 10 items (range 0-30).  
+> ⚠️ **Note**: Items 5 and 8 are reverse-scored (i.e., 3→0, 2→1, 1→2, 0→3). Make sure to reverse these before summing.
+        """,
+        'cog_title': '🧠 CHARLS Cognitive Function Self-Test Guide',
+        'cog_content': """
+**The cognitive function test consists of two parts, total score 0-21:**
+
+#### I. Episodic Memory (max 10 points)
+*   **Immediate recall**: Interviewer reads 10 words, respondent repeats immediately. Correct count = 0-10.
+*   **Delayed recall**: After about 10 minutes, respondent recalls the same 10 words. Correct count = 0-10.
+*   **Final score for this dimension**: (Immediate + Delayed) / 2 (range 0-10).
+
+#### II. Mental Status (Executive Function & Orientation, max 11 points)
+*   **Time orientation**: 5 items (year, season, month, date, day of week), each 1 point, max 5.
+*   **Calculation**: Serial 7s subtraction (starting from 100, subtract 7 five times), each correct = 1 point, max 5.
+*   **Drawing test**: Copy two intersecting pentagons, correct = 1 point, else 0, max 1.
+*   **Final score for this dimension**: Sum of the above three, range 0-11.
+
+**Total Score = Episodic Memory (0-10) + Mental Status (0-11) = 0-21**.
+
+> 📖 For detailed questionnaire and scoring rules, refer to the [CHARLS official questionnaire](https://charls.charlsdata.com/Public/ashelf/public/uploads/document/2020-charls-wave5/application/CHARLS_2020_Questionnaire_Chinese.pdf) (Section DC - Cognition and Depression).
+        """,
+        'close_btn': 'I understand, close',
+        'self_test_btn': '📖 Self-test Guide',
     },
     'zh': {
         'title': '🏥 住院风险预测（回顾性）',
@@ -133,11 +170,7 @@ LANG = {
         'label_agey': '年龄 (岁)',
         'help_agey': '您的年龄（岁）。',
         'label_dep': '抑郁评分 (0-30)',
-        'help_dep': (
-            '采用 CES-D-10 量表测量过去一周内的抑郁症状，包含情绪低落、食欲不振、睡眠困难、'
-            '精力不足、人际交往等 10 个项目。总分 0-30 分，分数越高表示抑郁症状越严重，'
-            '≥10 分通常认为有临床意义的抑郁。'
-        ),
+        'help_dep': '采用 CES-D-10 量表测量，点击“自测指南”查看详情。',
         'label_mobilsev': '活动困难评分 (0-7)',
         'help_mobilsev': (
             '包含七个活动能力指标：走100米，连续不停地爬几层楼，从椅子上站起来，'
@@ -145,10 +178,7 @@ LANG = {
             '一项活动有困难计一分，得分越高表示活动越困难。'
         ),
         'label_cogm': '认知功能 (0-21)',
-        'help_cogm': (
-            '采用 CHARLS 认知功能相关条目测量，包括瞬时记忆、延迟记忆、定向力（日期、月份、年份、季节）、'
-            '连续减法、画图测试。得分越高表示认知功能越好。'
-        ),
+        'help_cogm': '采用 CHARLS 认知功能测试，点击“自测指南”查看详情。',
         'label_child': '在世子女数',
         'help_child': '在世子女的总数。',
         'label_fcamt': '子女经济援助 (元)',
@@ -177,6 +207,50 @@ LANG = {
         'select_language': '选择语言',
         'english': 'English',
         'chinese': '中文',
+        # 自测弹窗内容
+        'cesd_title': '📋 CES-D 10 抑郁自评量表',
+        'cesd_content': """
+**指导语**：请根据过去一周内您的情况，对以下10个问题进行评分。
+每题得分：0=没有或很少（<1天），1=有时或小部分时间（1-2天），2=经常或一半时间（3-4天），3=绝大多数或全部时间（5-7天）。
+
+| 题目 | 0 | 1 | 2 | 3 |
+| :--- | :---: | :---: | :---: | :---: |
+| 1. 我因一些平时并不困扰我的事而感到烦恼 | 0 | 1 | 2 | 3 |
+| 2. 我难以集中精力 | 0 | 1 | 2 | 3 |
+| 3. 我感到情绪低落 | 0 | 1 | 2 | 3 |
+| 4. 我觉得做任何事都很费劲 | 0 | 1 | 2 | 3 |
+| 5. 我对未来充满希望 | 0 | 1 | 2 | 3 |
+| 6. 我感到害怕 | 0 | 1 | 2 | 3 |
+| 7. 我的睡眠不好 | 0 | 1 | 2 | 3 |
+| 8. 我感到快乐 | 0 | 1 | 2 | 3 |
+| 9. 我感到孤独 | 0 | 1 | 2 | 3 |
+| 10. 我觉得我无法继续我的生活 | 0 | 1 | 2 | 3 |
+        """,
+        'cesd_scoring': """
+**计分规则**：将10道题的得分相加，总分范围0-30分。  
+> ⚠️ **注意**：第5题和第8题为反向计分题（即3→0, 2→1, 1→2, 0→3），请确保在计算总分时进行反向转换。
+        """,
+        'cog_title': '🧠 CHARLS 认知功能自测指南',
+        'cog_content': """
+**认知功能测试包含两大部分，满分21分：**
+
+#### 一、情景记忆（满分 10 分）
+*   **即时回忆**：访谈员读10个单词，受试者立即复述，正确个数计为0-10分。
+*   **延迟回忆**：间隔约10分钟后再次复述同一组单词，正确个数计为0-10分。
+*   **该维度最终得分**：取 **(即时回忆 + 延迟回忆) / 2**，结果0-10分。
+
+#### 二、心智状况（执行功能与定向力，满分 11 分）
+*   **时间定向**：询问年份、季节、月份、日期、星期几，共5题，每题1分，满分5分。
+*   **计算力**：连续减7测试（100依次减7，共5次），每对1次得1分，满分5分。
+*   **画图测试**：复制两个相交的五边形，正确得1分，否则0分，满分1分。
+*   **该维度最终得分**：上述三项相加，范围0-11分。
+
+**总分 = 情景记忆（0-10）+ 心智状况（0-11）= 0-21分**。
+
+> 📖 详细问卷与计分规则可参考 CHARLS 官方问卷 [第DC部分（认知和抑郁）](https://charls.charlsdata.com/Public/ashelf/public/uploads/document/2020-charls-wave5/application/CHARLS_2020_Questionnaire_Chinese.pdf)。
+        """,
+        'close_btn': '已理解，关闭',
+        'self_test_btn': '📖 自测指南',
     }
 }
 
@@ -206,6 +280,22 @@ valid_binary = pipeline['valid_binary']
 valid_multiclass = pipeline['valid_multiclass']
 valid_continuous = pipeline['valid_continuous']
 ohe_feature_names = pipeline['ohe_feature_names']
+
+# ======================== 自测弹窗函数 ========================
+def show_cesd_dialog(text):
+    """显示 CES-D 10 自评量表弹窗"""
+    with st.dialog(text['cesd_title']):
+        st.markdown(text['cesd_content'])
+        st.caption(text['cesd_scoring'])
+        if st.button(text['close_btn']):
+            st.rerun()
+
+def show_cognition_dialog(text):
+    """显示认知功能自测指南弹窗"""
+    with st.dialog(text['cog_title']):
+        st.markdown(text['cog_content'])
+        if st.button(text['close_btn']):
+            st.rerun()
 
 # ======================== 语言选择弹窗 ========================
 st.set_page_config(page_title="Inpatient Risk Prediction", layout="wide")
@@ -261,7 +351,6 @@ if st.session_state.lang_choice is None:
             """,
             unsafe_allow_html=True
         )
-        # 使用 st.columns 放置两个按钮并排
         col_btn1, col_btn2 = st.columns(2)
         with col_btn1:
             if st.button("🇬🇧 English", key="lang_en", use_container_width=True):
@@ -272,19 +361,17 @@ if st.session_state.lang_choice is None:
                 st.session_state.lang_choice = 'zh'
                 st.rerun()
         st.markdown("</div>", unsafe_allow_html=True)
-    # 在此处停止执行，不显示主内容
     st.stop()
 
-# 如果语言已选择，则继续执行主内容
+# 语言已选择
 lang = st.session_state.lang_choice
 text = LANG[lang]
 
-# ======================== 页面标题 ========================
+# ======================== 主界面 ========================
 st.title(text['title'])
 st.markdown(f"{text['subtitle']}\n\n{text['fill_all']}")
 
-# ======================== 侧边栏（可保留语言切换） ========================
-# 在侧边栏添加一个语言切换选项，以便用户随时切换
+# 侧边栏语言切换
 with st.sidebar:
     st.header("⚙️ Settings")
     new_lang = st.radio(
@@ -297,9 +384,9 @@ with st.sidebar:
         st.session_state.lang_choice = 'en' if new_lang == 'English' else 'zh'
         st.rerun()
     st.divider()
-    # 可以添加其他说明
+    st.caption("Version 1.0.0")
 
-# ======================== 变量输入配置（与之前一致） ========================
+# ======================== 变量输入配置 ========================
 VAR_CONFIG = {
     'doctorm': {'type': 'radio', 'options': [0, 1], 'format': lambda x: text['yes_no'][x]},
     'med':     {'type': 'radio', 'options': [0, 1], 'format': lambda x: text['yes_no'][x]},
@@ -348,20 +435,27 @@ LBRF_LABELS = text['lbrf_options']
 with st.form(key="pred_form"):
     st.subheader(text['r4_vars'])
     
-    col1, col2, col3 = st.columns(3)
+    # 我们将每行放两个变量（便于放置自测按钮），使用两列布局
+    # 但由于变量较多，仍使用三列，但抑郁和认知单独一行并带按钮
+    # 先处理普通变量
+    cols = st.columns(3)
     input_data = {}
     
-    r4_features = ['doctorm', 'med', 'doctimm', 'agey', 'dep', 'mobilsev',
-                   'cogm', 'child', 'fcamt', 'shlta', 'chro', 'slpl', 'visl', 'atotfa']
+    # 定义哪些变量需要自测按钮
+    self_test_vars = ['dep', 'cogm']
     
-    for i, var in enumerate(r4_features):
-        col = col1 if i % 3 == 0 else col2 if i % 3 == 1 else col3
+    # 普通变量列表（不含 dep 和 cogm）
+    normal_vars = ['doctorm', 'med', 'doctimm', 'agey', 'mobilsev', 'child', 
+                   'fcamt', 'shlta', 'chro', 'slpl', 'visl', 'atotfa']
+    
+    # 放置普通变量到三列
+    for i, var in enumerate(normal_vars):
+        col = cols[i % 3]
         cfg = VAR_CONFIG[var]
         label = get_label(var)
         help_text = get_help(var)
-        
         if cfg['type'] == 'radio':
-            selected_label = col.radio(
+            val = col.radio(
                 label,
                 options=cfg['options'],
                 format_func=cfg['format'],
@@ -369,8 +463,6 @@ with st.form(key="pred_form"):
                 key=f"radio_{var}",
                 help=help_text
             )
-            input_data[var] = selected_label
-        
         elif cfg['type'] == 'slider':
             val = col.slider(
                 label,
@@ -381,9 +473,7 @@ with st.form(key="pred_form"):
                 key=f"slider_{var}",
                 help=help_text
             )
-            input_data[var] = val
-        
-        elif cfg['type'] == 'number':
+        else:  # number
             val = col.number_input(
                 label,
                 min_value=cfg['min'],
@@ -392,7 +482,34 @@ with st.form(key="pred_form"):
                 key=f"num_{var}",
                 help=help_text
             )
+        input_data[var] = val
+
+    # 特殊处理抑郁和认知功能（带自测按钮）
+    st.write("")  # 空行
+    for var in self_test_vars:
+        col1, col2 = st.columns([4, 1])
+        cfg = VAR_CONFIG[var]
+        label = get_label(var)
+        help_text = get_help(var)
+        with col1:
+            if cfg['type'] == 'slider':
+                val = st.slider(
+                    label,
+                    min_value=cfg['min'],
+                    max_value=cfg['max'],
+                    step=cfg['step'],
+                    value=cfg['value'],
+                    key=f"slider_{var}",
+                    help=help_text
+                )
             input_data[var] = val
+        with col2:
+            st.write("")  # 垂直对齐
+            if st.button(text['self_test_btn'], key=f"guide_{var}"):
+                if var == 'dep':
+                    show_cesd_dialog(text)
+                elif var == 'cogm':
+                    show_cognition_dialog(text)
 
     st.subheader(text['multiclass'])
     lbrf_val = st.selectbox(
