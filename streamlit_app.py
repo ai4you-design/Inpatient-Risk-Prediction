@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 住院风险预测 - 回顾性预测（启动时语言选择 + 自测指南弹窗）
-修复：将带自测按钮的输入移出表单，避免 st.button 在表单内使用。
+修复：确保 VAR_CONFIG 定义，避免 NameError。
 """
 
 import streamlit as st
@@ -269,18 +269,6 @@ def load_artifacts():
     model = joblib.load(model_path)
     return pipeline, model, threshold
 
-pipeline, model, threshold = load_artifacts()
-
-# 提取管道组件（加载后不再变动）
-binary_encoder = pipeline['binary_encoder']
-ohe = pipeline['ohe']
-scaler = pipeline['scaler']
-selected_features = pipeline['selected_features']
-valid_binary = pipeline['valid_binary']
-valid_multiclass = pipeline['valid_multiclass']
-valid_continuous = pipeline['valid_continuous']
-ohe_feature_names = pipeline['ohe_feature_names']
-
 # ======================== 自测弹窗函数 ========================
 def show_cesd_dialog(text):
     """显示 CES-D 10 自评量表弹窗"""
@@ -297,14 +285,14 @@ def show_cognition_dialog(text):
         if st.button(text['close_btn']):
             st.rerun()
 
-# ======================== 语言选择弹窗 ========================
+# ======================== 页面配置与语言选择 ========================
 st.set_page_config(page_title="Inpatient Risk Prediction", layout="wide")
 
 # 初始化 session_state 中的语言选择状态
 if 'lang_choice' not in st.session_state:
-    st.session_state.lang_choice = None  # 未选择
+    st.session_state.lang_choice = None
 
-# 如果语言尚未选择，显示弹窗（覆盖主内容）
+# 如果语言尚未选择，显示弹窗
 if st.session_state.lang_choice is None:
     col_center = st.columns([1, 2, 1])[1]
     with col_center:
@@ -366,6 +354,57 @@ if st.session_state.lang_choice is None:
 lang = st.session_state.lang_choice
 text = LANG[lang]
 
+# ======================== 加载模型（延迟到语言选择之后，避免无用加载） ========================
+pipeline, model, threshold = load_artifacts()
+
+# 提取管道组件
+binary_encoder = pipeline['binary_encoder']
+ohe = pipeline['ohe']
+scaler = pipeline['scaler']
+selected_features = pipeline['selected_features']
+valid_binary = pipeline['valid_binary']
+valid_multiclass = pipeline['valid_multiclass']
+valid_continuous = pipeline['valid_continuous']
+ohe_feature_names = pipeline['ohe_feature_names']
+
+# ======================== 变量配置（与语言无关） ========================
+VAR_CONFIG = {
+    'doctorm': {'type': 'radio', 'options': [0, 1], 'format': lambda x: text['yes_no'][x]},
+    'med':     {'type': 'radio', 'options': [0, 1], 'format': lambda x: text['yes_no'][x]},
+    'doctimm':  {'type': 'slider', 'min': 0, 'max': 20, 'step': 1, 'value': 0},
+    'agey':     {'type': 'slider', 'min': 18, 'max': 100, 'step': 1, 'value': 60},
+    'mobilsev': {'type': 'slider', 'min': 0, 'max': 7, 'step': 1, 'value': 0},
+    'child':    {'type': 'slider', 'min': 0, 'max': 10, 'step': 1, 'value': 2},
+    'fcamt':    {'type': 'number', 'min': 0, 'step': 100, 'value': 0},
+    'shlta':    {'type': 'slider', 'min': 1, 'max': 5, 'step': 1, 'value': 3},
+    'chro':     {'type': 'slider', 'min': 0, 'max': 13, 'step': 1, 'value': 1},
+    'slpl':     {'type': 'slider', 'min': 0.0, 'max': 24.0, 'step': 0.5, 'value': 7.0},
+    'visl':     {'type': 'slider', 'min': 1, 'max': 5, 'step': 1, 'value': 3},
+    'atotfa':   {'type': 'number', 'min': 0, 'step': 1000, 'value': 50000},
+}
+
+def get_label(var):
+    label_map = {
+        'doctorm': 'label_doctorm', 'med': 'label_med', 'doctimm': 'label_doctimm',
+        'agey': 'label_agey', 'dep': 'label_dep', 'mobilsev': 'label_mobilsev',
+        'cogm': 'label_cogm', 'child': 'label_child', 'fcamt': 'label_fcamt',
+        'shlta': 'label_shlta', 'chro': 'label_chro', 'slpl': 'label_slpl',
+        'visl': 'label_visl', 'atotfa': 'label_atotfa',
+    }
+    return text[label_map[var]]
+
+def get_help(var):
+    help_map = {
+        'doctorm': 'help_doctorm', 'med': 'help_med', 'doctimm': 'help_doctimm',
+        'agey': 'help_agey', 'dep': 'help_dep', 'mobilsev': 'help_mobilsev',
+        'cogm': 'help_cogm', 'child': 'help_child', 'fcamt': 'help_fcamt',
+        'shlta': 'help_shlta', 'chro': 'help_chro', 'slpl': 'help_slpl',
+        'visl': 'help_visl', 'atotfa': 'help_atotfa',
+    }
+    return text[help_map[var]]
+
+LBRF_LABELS = text['lbrf_options']
+
 # ======================== 主界面 ========================
 st.title(text['title'])
 st.markdown(f"{text['subtitle']}\n\n{text['fill_all']}")
@@ -425,7 +464,7 @@ with st.form(key="pred_form"):
     cols = st.columns(3)
     input_data = {}
     
-    # 其余变量列表（不含 dep 和 cogm，因为它们已在表单外）
+    # 其余变量列表（不含 dep 和 cogm，它们已在表单外）
     other_vars = ['doctorm', 'med', 'doctimm', 'agey', 'mobilsev', 'child', 
                   'fcamt', 'shlta', 'chro', 'slpl', 'visl', 'atotfa']
     
