@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-住院风险预测 - 回顾性预测（启动时语言选择 + 自测指南弹窗）
-使用 st.session_state 控制自定义弹窗，兼容所有 Streamlit 版本。
+住院风险预测 Streamlit 版本。
 """
 
 import streamlit as st
@@ -10,7 +9,6 @@ import numpy as np
 import joblib
 import pickle
 
-# ======================== 语言字典 ========================
 LANG = {
     'en': {
         'title': '🏥 Inpatient Risk Prediction (Retrospective)',
@@ -42,7 +40,6 @@ LANG = {
             "and must not be used for actual clinical diagnosis or treatment decisions. "
             "All medical decisions should be made by licensed healthcare professionals."
         ),
-        # 变量标签与帮助
         'label_doctorm': 'Outpatient visit (0/1)',
         'help_doctorm': 'Whether you visited a doctor or clinic for outpatient care in the past month (0=No, 1=Yes).',
         'label_med': 'Chronic medication (0/1)',
@@ -90,7 +87,6 @@ LANG = {
         'select_language': 'Select Language',
         'english': 'English',
         'chinese': '中文',
-        # 自测弹窗内容
         'cesd_title': '📋 CES-D 10 Depression Self-Test',
         'cesd_content': """
 **Instructions**: Please rate the following 10 items based on how you have felt during the past week.
@@ -207,7 +203,6 @@ Scoring: 0 = Rarely or none of the time (<1 day), 1 = Some or a little of the ti
         'select_language': '选择语言',
         'english': 'English',
         'chinese': '中文',
-        # 自测弹窗内容
         'cesd_title': '📋 CES-D 10 抑郁自评量表',
         'cesd_content': """
 **指导语**：请根据过去一周内您的情况，对以下10个问题进行评分。
@@ -254,7 +249,6 @@ Scoring: 0 = Rarely or none of the time (<1 day), 1 = Some or a little of the ti
     }
 }
 
-# ======================== 加载管道和模型 ========================
 @st.cache_resource
 def load_artifacts():
     pipeline_path = r"./saved_models/pipeline_full.pkl"
@@ -269,14 +263,11 @@ def load_artifacts():
     model = joblib.load(model_path)
     return pipeline, model, threshold
 
-# ======================== 页面配置与语言选择 ========================
 st.set_page_config(page_title="Inpatient Risk Prediction", layout="wide")
 
-# 初始化 session_state 中的语言选择状态
 if 'lang_choice' not in st.session_state:
     st.session_state.lang_choice = None
 
-# 如果语言尚未选择，显示弹窗
 if st.session_state.lang_choice is None:
     col_center = st.columns([1, 2, 1])[1]
     with col_center:
@@ -334,14 +325,11 @@ if st.session_state.lang_choice is None:
         st.markdown("</div>", unsafe_allow_html=True)
     st.stop()
 
-# 语言已选择
 lang = st.session_state.lang_choice
 text = LANG[lang]
 
-# 加载模型
 pipeline, model, threshold = load_artifacts()
 
-# 提取管道组件
 binary_encoder = pipeline['binary_encoder']
 ohe = pipeline['ohe']
 scaler = pipeline['scaler']
@@ -351,7 +339,6 @@ valid_multiclass = pipeline['valid_multiclass']
 valid_continuous = pipeline['valid_continuous']
 ohe_feature_names = pipeline['ohe_feature_names']
 
-# ======================== 变量配置（与语言无关） ========================
 VAR_CONFIG = {
     'doctorm': {'type': 'radio', 'options': [0, 1], 'format': lambda x: text['yes_no'][x]},
     'med':     {'type': 'radio', 'options': [0, 1], 'format': lambda x: text['yes_no'][x]},
@@ -389,17 +376,14 @@ def get_help(var):
 
 LBRF_LABELS = text['lbrf_options']
 
-# ======================== 初始化弹窗状态 ========================
 if 'show_dep_dialog' not in st.session_state:
     st.session_state.show_dep_dialog = False
 if 'show_cog_dialog' not in st.session_state:
     st.session_state.show_cog_dialog = False
 
-# ======================== 自定义弹窗渲染函数 ========================
 def render_dialog(title, content, scoring, dialog_key):
-    """渲染自测弹窗（居中卡片样式）"""
+    """弹窗"""
     with st.container():
-        # 使用 columns 居中
         col1, col2, col3 = st.columns([1, 3, 1])
         with col2:
             st.markdown(
@@ -428,17 +412,14 @@ def render_dialog(title, content, scoring, dialog_key):
                 """,
                 unsafe_allow_html=True
             )
-            # 关闭按钮
             if st.button(text['close_btn'], key=f"close_{dialog_key}"):
                 st.session_state[dialog_key] = False
                 st.rerun()
             st.markdown("</div>", unsafe_allow_html=True)
 
-# ======================== 主界面 ========================
 st.title(text['title'])
 st.markdown(f"{text['subtitle']}\n\n{text['fill_all']}")
 
-# 侧边栏语言切换
 with st.sidebar:
     st.header("⚙️ Settings")
     new_lang = st.radio(
@@ -453,7 +434,6 @@ with st.sidebar:
     st.divider()
     st.caption("Version 1.0.0")
 
-# ======================== 显示自定义弹窗（如果激活） ========================
 if st.session_state.show_dep_dialog:
     render_dialog(
         title=text['cesd_title'],
@@ -466,14 +446,12 @@ if st.session_state.show_cog_dialog:
     render_dialog(
         title=text['cog_title'],
         content=text['cog_content'],
-        scoring='',  # 认知无额外计分说明，内容已包含
+        scoring='',  
         dialog_key='show_cog_dialog'
     )
 
-# ======================== 表单外：抑郁和认知（带自测按钮） ========================
 st.subheader("📋 2018 (r4) Variables - Self-test items")
 
-# 抑郁评分
 col1, col2 = st.columns([4, 1])
 with col1:
     dep_val = st.slider(
@@ -488,7 +466,6 @@ with col2:
         st.session_state.show_dep_dialog = True
         st.rerun()
 
-# 认知功能
 col1, col2 = st.columns([4, 1])
 with col1:
     cog_val = st.slider(
@@ -503,20 +480,17 @@ with col2:
         st.session_state.show_cog_dialog = True
         st.rerun()
 
-st.markdown("---")  # 分隔线
+st.markdown("---")  
 
-# ======================== 表单（其余变量） ========================
 with st.form(key="pred_form"):
     st.subheader(text['r4_vars'] + " (continued)")
     
     cols = st.columns(3)
     input_data = {}
     
-    # 其余变量列表（不含 dep 和 cogm，它们已在表单外）
     other_vars = ['doctorm', 'med', 'doctimm', 'agey', 'mobilsev', 'child', 
                   'fcamt', 'shlta', 'chro', 'slpl', 'visl', 'atotfa']
     
-    # 从 session_state 获取 dep 和 cogm 值（已在表单外通过 key 存储）
     input_data['dep'] = st.session_state.get('dep_slider', 5)
     input_data['cogm'] = st.session_state.get('cog_slider', 12)
     
@@ -544,7 +518,7 @@ with st.form(key="pred_form"):
                 key=f"slider_{var}",
                 help=help_text
             )
-        else:  # number
+        else:
             val = col.number_input(
                 label,
                 min_value=cfg['min'],
@@ -585,7 +559,6 @@ with st.form(key="pred_form"):
 
     submitted = st.form_submit_button(text['predict'])
 
-# ======================== 预测处理 ========================
 if submitted:
     df_row = pd.DataFrame([input_data])
     
@@ -633,7 +606,6 @@ if submitted:
     with st.expander(text['view_features']):
         st.dataframe(X_final)
 
-# ======================== 底部免责声明 ========================
 st.markdown("---")
 disclaimer_html = f"""
 <style>
