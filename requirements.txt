@@ -1,7 +1,3 @@
-# 以论文方法部分声明的环境为基准：Python 3.10.19 / scikit-learn 1.4.2 / CatBoost 1.2.5
-# Python 版本不在本文件里锁定（pip 不识别）：本地见 .python-version，
-# Streamlit Community Cloud 见部署时 "Advanced settings" 里选择 3.10（README §3）。
-# 工件需要在目标环境用 tools/rebuild_artifacts.py 重序列化一次（README §5）。
 streamlit==1.65.0
 pandas==2.2.3
 numpy==1.26.4
