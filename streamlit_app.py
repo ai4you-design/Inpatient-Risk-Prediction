@@ -79,11 +79,16 @@ def _render_widget(field: str, spec: dict, container, lang: str):
             label, options=options, index=int(spec["default"]) - 1,
             format_func=lambda c: f"{c}. {LBRF_OPTIONS[lang][c]}", help=help_text,
         )
+    cast = float if spec.get("type") == "float" else int
+    bounds = dict(
+        min_value=cast(spec["min"]),
+        max_value=cast(spec["max"]),
+        step=cast(spec["step"]),
+        value=cast(spec["default"]),
+    )
     if spec.get("widget") == "slider":
-        return container.slider(label, min_value=spec["min"], max_value=spec["max"],
-                                step=spec["step"], value=spec["default"], help=help_text)
-    return container.number_input(label, min_value=spec["min"], max_value=spec["max"],
-                                  step=spec["step"], value=spec["default"], help=help_text)
+        return container.slider(label, help=help_text, **bounds)
+    return container.number_input(label, help=help_text, **bounds)
 
 
 def _render_errors(errors, lang: str) -> None:
@@ -112,11 +117,12 @@ def _feature_table(raw: dict, matrix, lang: str) -> pd.DataFrame:
         if name == "lbrf_c_7":
             raw_value = "1" if float(matrix[0, idx]) == 1.0 else "0"
         else:
-            raw_value = raw.get(name, "")
+            value = raw.get(name, "")
+            raw_value = f"{value:g}" if isinstance(value, (int, float)) else str(value)
         rows.append({
             TEXTS[lang]["tech_feature_name"]: zh if lang == "zh" else en,
-            TEXTS[lang]["tech_original"]: raw_value,
-            TEXTS[lang]["tech_feature_value"]: round(float(matrix[0, idx]), 4),
+            TEXTS[lang]["tech_original"]: str(raw_value),
+            TEXTS[lang]["tech_feature_value"]: f"{float(matrix[0, idx]):.4f}",
         })
     return pd.DataFrame(rows)
 
