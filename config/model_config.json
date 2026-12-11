@@ -1,253 +1,31 @@
 {
-  "schema_version": 1,
   "model": {
-    "id": "CAT_calibrated",
     "artifact": "CAT_calibrated.joblib",
-    "name": {
-      "zh": "校准 CatBoost",
-      "en": "Calibrated CatBoost"
-    },
-    "algorithm": "CatBoost",
-    "calibration": "Platt (sigmoid), 5-fold grouped CV",
-    "n_features": 16,
-    "exported_at": "2026-11-04",
-    "training_intervals": [
-      "2013->2015",
-      "2015->2018"
-    ],
-    "test_interval": "2018->2020",
-    "source_run": "",
-    "source_sklearn_version": "1.7.2",
-    "reserialized": {
-      "at": "",
-      "python": "3.12.14",
-      "scikit-learn": "1.4.2",
-      "catboost": "1.2.5",
-      "numpy": "1.26.4",
-      "golden_cases": 5,
-      "max_abs_drift": 0.0,
-      "max_abs_error": 8.673617379884035e-17
-    }
-  },
-  "artifacts": {
-    "CAT_calibrated.joblib": {
-      "bytes": 1070899,
-      "sha256": "594a448ae53cc4dc23f4fe476c09c174bd5dd82f93a21b6dd65893453f621654"
-    },
-    "preprocess_params.json": {
-      "bytes": 1998,
-      "sha256": "24eebb017835bd401afe8e8d5d8ce21f789212611d7e95a32cd0912544176071"
-    }
-  },
-  "env": {
-    "python": [
-      "3.10",
-      "3.11",
-      "3.12"
-    ],
-    "python_reference": "",
-    "python_cloud": "3.12",
-    "scikit-learn": "1.4.2",
-    "catboost": "1.2.5",
-    "strict": true,
-    "note": ""
-  },
-  "outcome": {
-    "zh": "频繁住院（过去一年住院 >=2 次）",
-    "en": "Frequent hospitalization (>=2 inpatient episodes in the past year)"
+    "exported_at": "2026-11-04"
   },
   "operating_points": {
-    "deployment": {
-      "scheme": "dual_threshold",
-      "low_max": 0.072,
-      "high_min": 0.1176,
-      "source": ""
-    },
-    "youden_reference": {
-      "value": 0.05299611411098796,
-      "used_for": "",
-      "for_deployment": false,
-      "source": ""
-    }
+    "low_max": 0.072,
+    "high_min": 0.1176,
+    "youden": 0.052996
   },
-  "bands": {
-    "low": {
-      "test_share": 0.6338,
-      "test_event_rate": 0.0406,
-      "npv": 0.9594
-    },
-    "mid": {
-      "test_share": 0.1679,
-      "test_event_rate": 0.1222
-    },
-    "high": {
-      "test_share": 0.1984,
-      "test_event_rate": 0.2163,
-      "ppv": 0.2163
-    }
-  },
-  "population": {
-    "min_age": 45,
-    "max_age_validated": 110,
-    "test_prevalence": 0.0892,
-    "test_n": 2097,
-    "test_events": 187,
-    "performance": {
-      "auc": 0.7523588207296245,
-      "auc_ci": [
-        0.7178147631543882,
-        0.7844974019758881
-      ],
-      "average_precision": 0.23902751711105819,
-      "brier": 0.07653315685127234
-    }
-  },
+  "prevalence": 0.0892,
   "inputs": {
-    "agey": {
-      "type": "int",
-      "widget": "slider",
-      "min": 45,
-      "max": 110,
-      "step": 1,
-      "default": 60
-    },
-    "lbrf_c": {
-      "type": "choice",
-      "widget": "selectbox",
-      "choices": [
-        1,
-        2,
-        3,
-        4,
-        5,
-        6,
-        7,
-        8
-      ],
-      "default": 2
-    },
-    "shlta": {
-      "type": "int",
-      "widget": "slider",
-      "min": 1,
-      "max": 5,
-      "step": 1,
-      "default": 3
-    },
-    "chro": {
-      "type": "int",
-      "widget": "slider",
-      "min": 0,
-      "max": 13,
-      "step": 1,
-      "default": 1
-    },
-    "dep": {
-      "type": "int",
-      "widget": "slider",
-      "min": 0,
-      "max": 30,
-      "step": 1,
-      "default": 5
-    },
-    "cogm": {
-      "type": "float",
-      "widget": "slider",
-      "min": 0,
-      "max": 21,
-      "step": 0.5,
-      "default": 12
-    },
-    "mobilsev": {
-      "type": "int",
-      "widget": "slider",
-      "min": 0,
-      "max": 7,
-      "step": 1,
-      "default": 0
-    },
-    "visl": {
-      "type": "int",
-      "widget": "slider",
-      "min": 1,
-      "max": 5,
-      "step": 1,
-      "default": 2
-    },
-    "slpl": {
-      "type": "float",
-      "widget": "number",
-      "min": 0,
-      "max": 20,
-      "step": 0.25,
-      "default": 7.0
-    },
-    "doctorm": {
-      "type": "choice",
-      "widget": "radio",
-      "choices": [
-        0,
-        1
-      ],
-      "default": 0
-    },
-    "med": {
-      "type": "choice",
-      "widget": "radio",
-      "choices": [
-        0,
-        1
-      ],
-      "default": 0
-    },
-    "doctimm": {
-      "type": "int",
-      "widget": "slider",
-      "min": 0,
-      "max": 30,
-      "step": 1,
-      "default": 0
-    },
-    "atotfa": {
-      "type": "int",
-      "widget": "number",
-      "min": -3300000,
-      "max": 10100000,
-      "step": 1000,
-      "default": 2000
-    },
-    "fcamt": {
-      "type": "int",
-      "widget": "number",
-      "min": 0,
-      "max": 1000000,
-      "step": 100,
-      "default": 0
-    },
-    "child": {
-      "type": "int",
-      "widget": "slider",
-      "min": 0,
-      "max": 11,
-      "step": 1,
-      "default": 2
-    },
-    "iadl_now": {
-      "type": "int",
-      "widget": "slider",
-      "min": 0,
-      "max": 5,
-      "step": 1,
-      "default": 0
-    },
-    "iadl_prev": {
-      "type": "int",
-      "widget": "slider",
-      "min": 0,
-      "max": 5,
-      "step": 1,
-      "default": 0
-    }
+    "agey":      { "type": "int",    "widget": "slider",    "min": 45, "max": 110, "step": 1,    "default": 60 },
+    "lbrf_c":    { "type": "choice", "widget": "selectbox", "choices": [1, 2, 3, 4, 5, 6, 7, 8], "default": 2 },
+    "shlta":     { "type": "int",    "widget": "slider",    "min": 1,  "max": 5,   "step": 1,    "default": 3 },
+    "chro":      { "type": "int",    "widget": "slider",    "min": 0,  "max": 13,  "step": 1,    "default": 1 },
+    "dep":       { "type": "int",    "widget": "slider",    "min": 0,  "max": 30,  "step": 1,    "default": 5 },
+    "cogm":      { "type": "float",  "widget": "slider",    "min": 0,  "max": 21,  "step": 0.5,  "default": 12 },
+    "mobilsev":  { "type": "int",    "widget": "slider",    "min": 0,  "max": 7,   "step": 1,    "default": 0 },
+    "visl":      { "type": "int",    "widget": "slider",    "min": 1,  "max": 5,   "step": 1,    "default": 2 },
+    "slpl":      { "type": "float",  "widget": "number",    "min": 0,  "max": 20,  "step": 0.25, "default": 7.0 },
+    "doctorm":   { "type": "choice", "widget": "radio",     "choices": [0, 1], "default": 0 },
+    "med":       { "type": "choice", "widget": "radio",     "choices": [0, 1], "default": 0 },
+    "doctimm":   { "type": "int",    "widget": "slider",    "min": 0,  "max": 30,  "step": 1,    "default": 0 },
+    "atotfa":    { "type": "int",    "widget": "number",    "min": -3300000, "max": 10100000, "step": 1000, "default": 2000 },
+    "fcamt":     { "type": "int",    "widget": "number",    "min": 0,  "max": 1000000, "step": 100, "default": 0 },
+    "child":     { "type": "int",    "widget": "slider",    "min": 0,  "max": 11,  "step": 1,    "default": 2 },
+    "iadl_now":  { "type": "int",    "widget": "slider",    "min": 0,  "max": 5,   "step": 1,    "default": 0 },
+    "iadl_prev": { "type": "int",    "widget": "slider",    "min": 0,  "max": 5,   "step": 1,    "default": 0 }
   }
 }
-
