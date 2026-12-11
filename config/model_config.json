@@ -16,10 +16,10 @@
       "2015->2018"
     ],
     "test_interval": "2018->2020",
-    "source_run": "results_20261104_174036-Y",
+    "source_run": "",
     "source_sklearn_version": "1.7.2",
     "reserialized": {
-      "at": "2026-12-11T17:38:29+08:00",
+      "at": "",
       "python": "3.12.14",
       "scikit-learn": "1.4.2",
       "catboost": "1.2.5",
@@ -45,12 +45,12 @@
       "3.11",
       "3.12"
     ],
-    "python_reference": "3.10.19（论文方法部分；Streamlit Community Cloud 不允许已 EOL 的 3.10，线上用 3.11/3.12）",
+    "python_reference": "",
     "python_cloud": "3.12",
     "scikit-learn": "1.4.2",
     "catboost": "1.2.5",
     "strict": true,
-    "note": "预测口径由 scikit-learn 1.4.2 + CatBoost 1.2.5 + numpy 1.26.4 决定，Python 次版本不影响数值；因此允许 3.10/3.11/3.12 三个次版本（3.13+ 没有 1.4.2 的预编译轮子）。工件原始序列化版本是 scikit-learn 1.7.2，必须在目标环境运行 tools/rebuild_artifacts.py 重序列化并更新 sha256。python 只比较 major.minor。"
+    "note": ""
   },
   "outcome": {
     "zh": "频繁住院（过去一年住院 >=2 次）",
@@ -61,13 +61,13 @@
       "scheme": "dual_threshold",
       "low_max": 0.072,
       "high_min": 0.1176,
-      "source": "训练集 OOF 概率；results_20261104_174036-Y/result.txt 第 114-115 行；论文表 4"
+      "source": ""
     },
     "youden_reference": {
       "value": 0.05299611411098796,
-      "used_for": "论文表 3 与图 3 的分类阈值",
+      "used_for": "",
       "for_deployment": false,
-      "source": "model_performance.csv"
+      "source": ""
     }
   },
   "bands": {
