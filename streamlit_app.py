@@ -129,18 +129,13 @@ def main() -> None:
         bundle = _bundle()
     except ArtifactError as exc:
         print(f"[irp] artifact error: {exc}", file=sys.stderr)
-        message = (t["artifact_error_title"] + " " + t["artifact_error_body"].format(code=exc.code))
-        if exc.code == "env_mismatch":
-            message = t["env_error_title"] + " " + t["env_error_body"].format(detail=exc.detail)
-        elif exc.code == "artifact_version_mismatch":
-            message = t["version_error_title"]
-        st.error(message)
+        st.error(t["artifact_error_title"] + " " + t["artifact_error_body"].format(code=exc.code))
         st.stop()
         return
 
     cfg = bundle.config
-    operating = cfg["operating_points"]["deployment"]
-    youden = cfg["operating_points"]["youden_reference"]
+    operating = cfg["operating_points"]
+    youden = float(cfg["operating_points"]["youden"])
     inputs_cfg = cfg["inputs"]
     stamp = bundle.stamp
 
@@ -234,10 +229,16 @@ def main() -> None:
                     _render_errors(exc.errors, lang)
                     matrix = None
                 if matrix is not None:
-                    prob = float(bundle.model.predict_proba(matrix)[0, 1])
+                    try:
+                        prob = float(bundle.model.predict_proba(matrix)[0, 1])
+                    except Exception as exc:
+                        print(f"[irp] predict failed: {type(exc).__name__}: {exc}", file=sys.stderr)
+                        st.error(t["predict_error"])
+                        prob = None
+                if matrix is not None and prob is not None:
                     band = risk_band(prob, operating)
                     log_prediction({
-                        "model": cfg["model"]["id"],
+                        "model": cfg["model"]["artifact"],
                         "sha256_8": stamp["sha256_8"],
                         "prob": round(prob, 6),
                         "band": band,
@@ -258,7 +259,7 @@ def _render_result(prob, band, raw, matrix, cfg, operating, youden, stamp, lang)
     left, middle, right = st.columns(3)
     left.metric(t["probability"], f"{prob * 100:.2f}%")
     middle.metric(t["band_label"], band_info["name"])
-    prevalence = float(cfg["population"]["test_prevalence"])
+    prevalence = float(cfg["prevalence"])
     right.metric(t["baseline_label"], f"{prevalence * 100:.2f}%")
 
     st.markdown(
@@ -280,7 +281,7 @@ def _render_result(prob, band, raw, matrix, cfg, operating, youden, stamp, lang)
             f"**{t['tech_band_cuts']}**: low < {float(operating['low_max']):.4f} ≤ "
             f"intermediate < {float(operating['high_min']):.4f} ≤ high"
         )
-        st.markdown(f"**{t['tech_youden']}**: {float(youden['value']):.4f}")
+        st.markdown(f"**{t['tech_youden']}**: {youden:.4f}")
         st.markdown(f"**{t['tech_iadl']}**: {raw['iadl_change']:.4f}")
         st.markdown(f"**{t['tech_features']}**")
         st.dataframe(_feature_table(raw, matrix, lang), hide_index=True)

@@ -1,3 +1,4 @@
+# 与论文方法部分一致：scikit-learn 1.4.2 / CatBoost 1.2.5；线上 Python 3.12
 streamlit==1.65.0
 pandas==2.2.3
 numpy==1.26.4
